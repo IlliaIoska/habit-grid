@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Habit Grid — Daily Habit Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: rgba(255,255,255,0.07);
+    --ink: #ededed;
+    --ink2: #a0a0a0;
+    --ink3: #606060;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--ink); min-height: 100vh; }
+  .app { max-width: 900px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .logo { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 500; letter-spacing: -0.5px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 10px; padding: 1rem; }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink2); margin-bottom: 6px; }
+  .stat-value { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 500; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+  .habits-wrap { display: flex; flex-direction: column; gap: 16px; margin-bottom: 1.5rem; }
+  .habit-block { background: var(--surface); border: 0.5px solid var(--border); border-radius: 14px; padding: 1.1rem 1.25rem; }
+  .habit-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .habit-left { display: flex; align-items: center; gap: 10px; }
+  .habit-color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .habit-name { font-size: 15px; font-weight: 500; }
+  .habit-right { display: flex; align-items: center; gap: 12px; }
+  .habit-meta { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--ink2); }
+  .icon-btn { width: 26px; height: 26px; border-radius: 6px; border: 0.5px solid var(--border); background: transparent; color: var(--ink3); font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .icon-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--ink); }
+  .icon-btn.del:hover { border-color: #f87171; color: #f87171; }
+  .grid-outer { overflow-x: auto; padding-bottom: 4px; }
+  .grid-inner { display: flex; gap: 3px; min-width: max-content; }
+  .week-col { display: flex; flex-direction: column; gap: 3px; }
+  .week-col-label { height: 14px; display: flex; align-items: center; }
+  .month-label-text { font-size: 9px; color: var(--ink3); font-family: 'DM Mono', monospace; }
+  .day-row { display: flex; align-items: center; gap: 3px; }
+  .day-label-text { font-size: 9px; color: var(--ink3); font-family: 'DM Mono', monospace; width: 18px; text-align: right; }
+  .cell { width: 12px; height: 12px; border-radius: 2px; cursor: pointer; transition: transform 0.1s; flex-shrink: 0; }
+  .cell:hover { transform: scale(1.35); z-index: 1; position: relative; }
+  .cell.future { cursor: default; }
+  .cell.future:hover { transform: none; }
+  .grid-legend { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
+  .legend-lbl { font-size: 10px; color: var(--ink3); font-family: 'DM Mono', monospace; }
+  .legend-cells { display: flex; gap: 3px; }
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 12px; }
+  .card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink2); margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 0.5px solid var(--border); }
+  .today-chips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .today-chip { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 0.5px solid var(--border); border-radius: 10px; padding: 0.65rem 1rem; cursor: pointer; transition: all 0.15s; flex: 1; min-width: 130px; }
+  .today-chip.done { border-color: transparent; }
+  .chip-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .chip-name { font-size: 13px; flex: 1; }
+  .chip-check { font-size: 15px; }
+  .btn { padding: 0.5rem 1rem; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; border: 0.5px solid var(--border); background: var(--surface2); color: var(--ink2); }
+  .btn:hover { border-color: rgba(255,255,255,0.2); color: var(--ink); }
+  .btn-primary { background: var(--ink); color: #000; border-color: var(--ink); font-weight: 600; }
+  .btn-primary:hover { background: #d0d0d0; color: #000; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+  .modal { background: var(--surface); border-radius: 14px; padding: 1.5rem; width: 100%; max-width: 400px; border: 1px solid var(--border); }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 0.5px solid var(--border); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; padding-top: 1rem; border-top: 0.5px solid var(--border); }
+  .form-group { margin-bottom: 1rem; }
+  .form-label { font-size: 11px; color: var(--ink2); margin-bottom: 0.4rem; display: block; text-transform: uppercase; letter-spacing: 0.06em; }
+  input[type=text] { width: 100%; padding: 0.55rem 0.75rem; border: 0.5px solid var(--border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; background: var(--surface2); color: var(--ink); outline: none; transition: border-color 0.15s; }
+  input[type=text]:focus { border-color: rgba(255,255,255,0.3); }
+  .color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-swatch { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; }
+  .color-swatch.selected { border-color: white; transform: scale(1.15); }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--ink3); font-size: 13px; }
+  .hidden { display: none !important; }
+  @media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">Habit Grid</div>
+    <button class="btn btn-primary" onclick="openAdd()">+ Add habit</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Today — <span id="today-label"></span></div>
+    <div class="today-chips" id="today-chips"></div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Active habits</div>
+      <div class="stat-value" id="stat-habits">0</div>
+      <div class="stat-sub">being tracked</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Best streak</div>
+      <div class="stat-value" id="stat-streak">0</div>
+      <div class="stat-sub">days in a row</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">This week</div>
+      <div class="stat-value" id="stat-week">0%</div>
+      <div class="stat-sub">completion rate</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total logged</div>
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-sub">all time</div>
+    </div>
+  </div>
+
+  <div class="habits-wrap" id="habits-wrap">
+    <div class="empty-state" id="empty-state">No habits yet. Add your first one above.</div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-add">
+  <div class="modal">
+    <div class="modal-title">Add a habit</div>
+    <div class="form-group">
+      <label class="form-label">Habit name</label>
+      <input type="text" id="h-name" placeholder="e.g. Morning walk, Read 20 pages" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-picker" id="color-picker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveHabit()">Add habit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#4ade80','#60a5fa','#f59e0b','#f472b6','#a78bfa','#2dd4bf','#fb923c','#e2e2e2','#a3e635','#38bdf8'];
+const WEEKS = 26;
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+let habits = JSON.parse(localStorage.getItem('hg_habits') || '[]');
+let logs   = JSON.parse(localStorage.getItem('hg_logs')   || '[]');
+let selectedColor = COLORS[0];
+
+function fmt(d) { return d.toISOString().split('T')[0]; }
+function today() { return fmt(new Date()); }
+
+function daysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return fmt(d);
+}
+
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return fmt(d);
+}
+
+function hexAlpha(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+if (!habits.length) {
+  habits = [
+    { id:1, name:'Morning walk',   color:'#4ade80', created: daysAgo(84) },
+    { id:2, name:'Read 20 pages',  color:'#60a5fa', created: daysAgo(60) },
+    { id:3, name:'No alcohol',     color:'#f59e0b', created: daysAgo(45) },
+    { id:4, name:'Cold shower',    color:'#a78bfa', created: daysAgo(30) },
+    { id:5, name:'Meditation',     color:'#2dd4bf', created: daysAgo(20) },
+  ];
+
+  const seedLogs = [];
+  habits.forEach(h => {
+    let d = h.created;
+    while (d <= today()) {
+      const roll = Math.random();
+      const prob = h.id <= 2 ? 0.82 : h.id === 3 ? 0.88 : 0.70;
+      if (roll < prob && d <= today()) {
+        seedLogs.push({ habitId: h.id, date: d });
+      }
+      d = addDays(d, 1);
+    }
+  });
+  logs = seedLogs;
+  localStorage.setItem('hg_habits', JSON.stringify(habits));
+  localStorage.setItem('hg_logs',   JSON.stringify(logs));
+}
+
+function save() {
+  localStorage.setItem('hg_habits', JSON.stringify(habits));
+  localStorage.setItem('hg_logs',   JSON.stringify(logs));
+}
+
+function isLogged(habitId, date) {
+  return logs.some(l => l.habitId === habitId && l.date === date);
+}
+
+function toggleLog(habitId, date) {
+  if (date > today()) return;
+  if (isLogged(habitId, date)) {
+    logs = logs.filter(l => !(l.habitId === habitId && l.date === date));
+  } else {
+    logs.push({ habitId, date });
+  }
+  save();
+  render();
+}
+
+function calcStreak(habitId) {
+  let streak = 0;
+  let d = today();
+  while (isLogged(habitId, d)) {
+    streak++;
+    d = addDays(d, -1);
+  }
+  return streak;
+}
+
+function calcPct(habitId, days) {
+  let count = 0;
+  for (let i = 0; i < days; i++) {
+    if (isLogged(habitId, daysAgo(i))) count++;
+  }
+  return Math.round((count / days) * 100);
+}
+
+function openAdd() {
+  document.getElementById('h-name').value = '';
+  selectedColor = COLORS[habits.length % COLORS.length];
+  renderColorPicker();
+  document.getElementById('modal-add').classList.remove('hidden');
+  setTimeout(() => document.getElementById('h-name').focus(), 100);
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+}
+
+function renderColorPicker() {
+  document.getElementById('color-picker').innerHTML = COLORS.map(c =>
+    `<div class="color-swatch ${c === selectedColor ? 'selected' : ''}"
+      style="background:${c}"
+      onclick="selectedColor='${c}';renderColorPicker()"></div>`
+  ).join('');
+}
+
+function saveHabit() {
+  const name = document.getElementById('h-name').value.trim();
+  if (!name) return;
+  habits.push({ id: Date.now(), name, color: selectedColor, created: today() });
+  save(); closeModals(); render();
+}
+
+function deleteHabit(id) {
+  habits = habits.filter(h => h.id !== id);
+  logs   = logs.filter(l => l.habitId !== id);
+  save(); render();
+}
+
+function buildGrid(habit) {
+  const td = today();
+  const tdDate = new Date(td + 'T00:00:00');
+  const tdDow = (tdDate.getDay() + 6) % 7; // 0=Mon
+
+  // Start from Monday of the earliest week
+  const startDate = new Date(tdDate);
+  startDate.setDate(startDate.getDate() - tdDow - (WEEKS - 1) * 7);
+  const startStr = fmt(startDate);
+
+  // Build weeks array: each week = 7 days Mon-Sun
+  const weeks = [];
+  for (let w = 0; w < WEEKS; w++) {
+    const week = [];
+    for (let d = 0; d < 7; d++) {
+      const offset = w * 7 + d;
+      const dateObj = new Date(startDate);
+      dateObj.setDate(startDate.getDate() + offset);
+      week.push(fmt(dateObj));
+    }
+    weeks.push(week);
+  }
+
+  // Month labels
+  const monthLabels = [];
+  weeks.forEach((week, wi) => {
+    const firstOfWeek = new Date(week[0] + 'T00:00:00');
+    if (firstOfWeek.getDate() <= 7) {
+      monthLabels.push({ wi, label: MONTHS[firstOfWeek.getMonth()] });
+    }
+  });
+
+  // Render
+  const cellW = 12 + 3; // cell + gap
+  let html = '<div class="grid-outer"><div style="display:flex;gap:3px;min-width:max-content;">';
+
+  // Day labels column
+  html += '<div style="display:flex;flex-direction:column;gap:3px;">';
+  html += '<div style="height:14px;"></div>'; // month label row spacer
+  ['Mon','','Wed','','Fri','','Sun'].forEach(lbl => {
+    html += `<div style="height:12px;display:flex;align-items:center;justify-content:flex-end;padding-right:4px;font-size:9px;color:var(--ink3);font-family:DM Mono,monospace;width:22px;">${lbl}</div>`;
+  });
+  html += '</div>';
+
+  // Week columns
+  weeks.forEach((week, wi) => {
+    const monthLbl = monthLabels.find(m => m.wi === wi);
+    html += '<div style="display:flex;flex-direction:column;gap:3px;">';
+    html += `<div style="height:14px;display:flex;align-items:center;font-size:9px;color:var(--ink3);font-family:DM Mono,monospace;">${monthLbl ? monthLbl.label : ''}</div>`;
+
+    week.forEach(date => {
+      const isFuture = date > td;
+      const beforeCreated = date < habit.created;
+      const logged = isLogged(habit.id, date);
+      let bg;
+      if (isFuture || beforeCreated) {
+        bg = 'transparent';
+      } else if (logged) {
+        bg = habit.color;
+      } else {
+        bg = hexAlpha(habit.color, 0.12);
+      }
+      const cls = (isFuture || beforeCreated) ? 'cell future' : 'cell';
+      const click = (!isFuture && !beforeCreated) ? `onclick="toggleLog(${habit.id},'${date}')"` : '';
+      html += `<div class="${cls}" style="background:${bg};border:${(!isFuture && !beforeCreated && !logged) ? '0.5px solid ' + hexAlpha(habit.color, 0.2) : 'none'}" ${click} title="${date}"></div>`;
+    });
+
+    html += '</div>';
+  });
+
+  html += '</div>';
+
+  // Legend
+  html += `<div class="grid-legend">
+    <span class="legend-lbl">Less</span>
+    <div class="legend-cells">
+      ${[0.12,0.35,0.55,0.75,1].map(a => `<div style="width:12px;height:12px;border-radius:2px;background:${hexAlpha(habit.color,a)}"></div>`).join('')}
+    </div>
+    <span class="legend-lbl">More</span>
+  </div>`;
+
+  html += '</div>';
+  return html;
+}
+
+function render() {
+  const td = today();
+  document.getElementById('today-label').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+
+  // Today chips
+  const chips = document.getElementById('today-chips');
+  if (!habits.length) {
+    chips.innerHTML = '<div style="color:var(--ink3);font-size:13px;">Add a habit to start logging.</div>';
+  } else {
+    chips.innerHTML = habits.map(h => {
+      const done = isLogged(h.id, td);
+      return `<div class="today-chip ${done ? 'done' : ''}" style="${done ? 'background:' + hexAlpha(h.color,0.15) + ';border-color:' + hexAlpha(h.color,0.4) : ''}" onclick="toggleLog(${h.id},'${td}')">
+        <div class="chip-dot" style="background:${h.color}"></div>
+        <div class="chip-name">${h.name}</div>
+        <div class="chip-check" style="color:${done ? h.color : 'var(--ink3)'}">${done ? '✓' : '○'}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Stats
+  document.getElementById('stat-habits').textContent = habits.length;
+
+  const allStreaks = habits.map(h => calcStreak(h.id));
+  document.getElementById('stat-streak').textContent = allStreaks.length ? Math.max(...allStreaks) : 0;
+
+  const weekStart = daysAgo(6);
+  const weekPossible = habits.length * 7;
+  const weekDone = habits.reduce((sum, h) => {
+    let count = 0;
+    for (let i = 0; i < 7; i++) { if (isLogged(h.id, daysAgo(i))) count++; }
+    return sum + count;
+  }, 0);
+  document.getElementById('stat-week').textContent = weekPossible ? Math.round((weekDone/weekPossible)*100) + '%' : '0%';
+  document.getElementById('stat-total').textContent = logs.length;
+
+  // Habit blocks
+  const wrap = document.getElementById('habits-wrap');
+  const empty = document.getElementById('empty-state');
+  if (!habits.length) {
+    wrap.innerHTML = '';
+    wrap.appendChild(empty);
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  wrap.innerHTML = habits.map(h => {
+    const streak = calcStreak(h.id);
+    const pct30 = calcPct(h.id, 30);
+    return `<div class="habit-block">
+      <div class="habit-header">
+        <div class="habit-left">
+          <div class="habit-color-dot" style="background:${h.color}"></div>
+          <div class="habit-name">${h.name}</div>
+        </div>
+        <div class="habit-right">
+          <span class="habit-meta" style="color:${h.color}">${streak}d streak</span>
+          <span class="habit-meta">${pct30}% last 30d</span>
+          <button class="icon-btn del" onclick="deleteHabit(${h.id})">✕</button>
+        </div>
+      </div>
+      ${buildGrid(h)}
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('modal-add').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-add')) closeModals();
+});
+
+renderColorPicker();
+render();
+</script>
+</body>
+</html>
